@@ -57,7 +57,7 @@ main{display:grid;grid-template:minmax(0,1fr)/76px minmax(0,1fr) minmax(0,1fr);h
 #stick{position:absolute;left:22px;bottom:26px;width:116px;height:116px;border-radius:50%;background:#ffffff59;border:2px solid #fff;touch-action:none;display:none}
 #stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:#fff}
 #pad{position:absolute;left:14px;bottom:14px;display:none;grid-template-columns:repeat(3,64px);gap:5px;user-select:none}
-#pad button{height:56px;padding:0;background:#fffffff0;display:grid;align-content:center;justify-items:center;line-height:1.2;font-size:13px;touch-action:none}#pad button b{font-size:15px}#pad button.on{background:var(--red);color:#fff}
+#pad button{height:56px;padding:0;background:#fffffff0;display:grid;align-content:center;justify-items:center;line-height:1.2;font-size:13px;touch-action:none}#pad button b{font-size:20px;line-height:1}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#pad button.on{background:var(--red);color:#fff}
 #tip{position:absolute;left:14px;bottom:140px;background:#15223bd9;color:#fff;border-radius:6px;padding:5px 10px;font-size:14px;pointer-events:none;max-width:calc(100% - 28px)}
 #pad.on{display:grid}
 @media(pointer:coarse){#stick.on{display:block}#pad.on{display:none}#tip{bottom:156px}}
@@ -80,7 +80,7 @@ main{display:grid;grid-template:minmax(0,1fr)/76px minmax(0,1fr) minmax(0,1fr);h
    <label id="lSun">日差し<input id="sun" type="range" min="5" max="19" step="0.5" value="13"><span id="sunT">13:00</span></label>
    <label id="lSpd" hidden>速さ<select id="spd"><option value="1.4">歩く</option><option value="4">走る</option><option value="22.2">車 80km/h</option></select></label>
    <label id="lEye" hidden>目線<select id="eye"><option value="1.55">大人</option><option value="1">子ども</option><option value="2.6">高め</option></select></label></div>
-  <div id="tip" hidden></div><div id="pad" role="group" aria-label="歩く操作"><button data-k="arrowleft"><b>←</b>左を向く</button><button data-k="w"><b>W</b>前へ</button><button data-k="arrowright"><b>→</b>右を向く</button><button data-k="a"><b>A</b>左へ</button><button data-k="s"><b>S</b>後ろへ</button><button data-k="d"><b>D</b>右へ</button></div><div id="stick"><i></i></div><div id="where"></div></section>
+  <div id="tip" hidden></div><div id="pad" role="group" aria-label="歩く操作"><button data-k="arrowup"><b>↑</b>前へ</button><button data-k="arrowleft"><b>←</b>左を向く</button><button data-k="arrowdown"><b>↓</b>後ろへ</button><button data-k="arrowright"><b>→</b>右を向く</button></div><div id="stick"><i></i></div><div id="where"></div></section>
  <div id="tabs"><button data-t="plan" aria-pressed="true">図面</button><button data-t="view" aria-pressed="false">立体・歩く</button></div>
 </main>
 <style>
@@ -493,21 +493,23 @@ function fit3(){const b=bounds(),r=Math.max(b.w,b.d)/1000,x=(b.x+b.w/2)/1000,z=(
  if(S.tunnels.length&&r>200){const q=pathOf(S.tunnels[0],5).p[0];orb.target.set(q.x+q.tx*12,2,q.z+q.tz*12);cam.position.set(q.x-q.tx*32+q.nx*20,20,q.z-q.tz*32+q.nz*20)}
  else{orb.target.set(x,0,z);cam.position.set(x-far*.28,far*.82,z+far*.62)}orb.update();dirty=true}
 /* ---------- 歩く ---------- */
-const keys=new Set();let joy=[0,0],look=null;
+const keys=new Set();let joy=[0,0],look=null,dest=null;
 /* 家具の中や壁ぎわで動けなくならないよう、近くの空いた場所を探す */
 function free(x,y){
  const R0=roomAt(x,y),ok=(x,y)=>roomAt(x,y)===R0&&!S.items.some(i=>{if(i.h<=120||i.type==='court')return false;const r=rad(-i.r),a=x-i.x,b=y-i.y;return Math.abs(a*Math.cos(r)-b*Math.sin(r))<i.w/2+260&&Math.abs(a*Math.sin(r)+b*Math.cos(r))<i.d/2+260})&&!segs.some(([a,b,c,d])=>{const L=(c-a)**2+(d-b)**2||1,u=clamp(((x/1000-a)*(c-a)+(y/1000-b)*(d-b))/L,0,1);return Math.hypot(x/1000-a-u*(c-a),y/1000-b-u*(d-b))<.25});
  if(ok(x,y))return[x,y];for(let q=150;q<8000;q+=150)for(let k=0;k<16;k++){const a=x+Math.cos(k*Math.PI/8)*q,b=y+Math.sin(k*Math.PI/8)*q;if(ok(a,b))return[a,b]}return[x,y]}
 function startWalk(){
  if(!gl)return;let s=S.start;if(!s){if(S.tunnels[0]){const q=pathOf(S.tunnels[0],2.5).p[3];s={x:(q.x-q.nx*1.5)*1000,y:(q.z-q.nz*1.5)*1000,r:Math.atan2(q.tx,-q.tz)*180/Math.PI}}else if(S.rooms[0]){const r=S.rooms[0];s={x:r.x+r.w/2,y:r.y+r.d/2,r:0}}else s={x:0,y:0,r:0}}
- const f=free(s.x,s.y);me={x:f[0]/1000,z:f[1]/1000,yaw:rad(s.r),pit:0};walking=true;orb.enabled=false;$('bWalk').textContent='歩くのをやめる';$('lSpd').hidden=$('lEye').hidden=false;$('stick').classList.add('on');$('pad').classList.add('on');$('tip').textContent=matchMedia('(pointer:coarse)').matches?'丸で歩く。画面をなぞると向きが変わる':'画面をドラッグしても向きが変わる';$('tip').hidden=false;tab('view');light();draw()}
-function stopWalk(){if(!walking)return;walking=false;orb.enabled=true;$('bWalk').textContent='中を歩く';$('lSpd').hidden=$('lEye').hidden=true;$('stick').classList.remove('on');$('pad').classList.remove('on');$('tip').hidden=true;keys.clear();light();fit3();draw()}
+ const f=free(s.x,s.y);me={x:f[0]/1000,z:f[1]/1000,yaw:rad(s.r),pit:0};walking=true;orb.enabled=false;$('bWalk').textContent='歩くのをやめる';$('lSpd').hidden=$('lEye').hidden=false;$('stick').classList.add('on');$('pad').classList.add('on');$('tip').textContent=matchMedia('(pointer:coarse)').matches?'床をタップした所へ進む。なぞると向きが変わる':'床をクリックした所へ進む。ドラッグで向きが変わる';$('tip').hidden=false;tab('view');light();draw()}
+function stopWalk(){if(!walking)return;walking=false;orb.enabled=true;$('bWalk').textContent='中を歩く';$('lSpd').hidden=$('lEye').hidden=true;$('stick').classList.remove('on');$('pad').classList.remove('on');$('tip').hidden=true;keys.clear();dest=null;light();fit3();draw()}
 $('bWalk').onclick=()=>walking?stopWalk():startWalk();
-c3.addEventListener('pointerdown',e=>{if(walking){look={id:e.pointerId,x:e.clientX,y:e.clientY};try{c3.setPointerCapture(e.pointerId)}catch(_){}}});
-c3.addEventListener('pointermove',e=>{if(walking&&look?.id===e.pointerId){me.yaw-=(e.clientX-look.x)*.0045;if(Math.abs(e.clientX-look.x)>2)$('tip').hidden=true;me.pit=clamp(me.pit+(e.clientY-look.y)*.0045,-1.4,1.4);look.x=e.clientX;look.y=e.clientY}});
+c3.addEventListener('pointerdown',e=>{if(walking){look={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:0};dest=null;try{c3.setPointerCapture(e.pointerId)}catch(_){}}});
+c3.addEventListener('pointermove',e=>{if(walking&&look?.id===e.pointerId){if(Math.hypot(e.clientX-look.x0,e.clientY-look.y0)>7)look.far=1;if(!look.far)return;me.yaw-=(e.clientX-look.x)*.0045;if(Math.abs(e.clientX-look.x)>2)$('tip').hidden=true;me.pit=clamp(me.pit+(e.clientY-look.y)*.0045,-1.4,1.4);look.x=e.clientX;look.y=e.clientY}});
+/* 床をタップしたら、その場所まで歩く */
+c3.addEventListener('pointerup',e=>{if(walking&&look?.id===e.pointerId&&!look.far){const r=c3.getBoundingClientRect(),d=new THREE.Vector3((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2,.5).unproject(cam).sub(cam.position).normalize();if(d.y<-.03){const k=Math.min(cam.position.y/-d.y,30);dest={x:me.x+d.x*k,z:me.z+d.z*k,stuck:0}}}});
 for(const k of['pointerup','pointercancel'])c3.addEventListener(k,()=>look=null);
 /* 歩く操作のボタン。押している間だけ動く。キー入力でも光る */
-let show=null;const alt={w:'arrowup',s:'arrowdown'},held=new Map();
+let show=null;const alt={arrowup:'w',arrowdown:'s'},held=new Map();
 $('pad').onpointerdown=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();held.set(e.pointerId,b.dataset.k);keys.add(b.dataset.k)};
 for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(held.has(e.pointerId)){keys.delete(held.get(e.pointerId));held.delete(e.pointerId)}});
 const glow=()=>{for(const b of $('pad').children){const k=b.dataset.k;b.classList.toggle('on',show===k||keys.has(k)||keys.has(alt[k]))}};
@@ -515,9 +517,11 @@ const st=$('stick'),kn=st.firstElementChild,jm=e=>{const r=st.getBoundingClientR
 st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);jm(e)};st.onpointermove=e=>{if(st.hasPointerCapture(e.pointerId))jm(e)};st.onpointerup=st.onpointercancel=()=>{joy=[0,0];kn.style.transform=''};
 function move(dt){
  let f=-joy[1],s=joy[0],t=0;if(keys.has('w')||keys.has('arrowup'))f++;if(keys.has('s')||keys.has('arrowdown'))f--;if(keys.has('d'))s++;if(keys.has('a'))s--;if(keys.has('arrowright'))t++;if(keys.has('arrowleft'))t--;me.yaw+=t*dt*1.9;
- const l=Math.hypot(f,s);if(l<.05)return;const v=+$('spd').value*(keys.has('shift')?2:1)*Math.min(l,1)*dt,S_=Math.sin(me.yaw),C=Math.cos(me.yaw),dx=(S_*f+C*s)/l*v,dz=(-C*f+S_*s)/l*v,n=Math.ceil(v/.1),r=.24;
+ let to=null;if(f||s||t)dest=null;if(dest){const x=dest.x-me.x,z=dest.z-me.z,d=Math.hypot(x,z);if(d<.08||dest.stuck>.4)dest=null;else{to={d,x:me.x,z:me.z};f=(x*Math.sin(me.yaw)-z*Math.cos(me.yaw))/d;s=(x*Math.cos(me.yaw)+z*Math.sin(me.yaw))/d}}
+ const l=Math.hypot(f,s);if(l<.05)return;const v=Math.min(+$('spd').value*(keys.has('shift')?2:1)*Math.min(l,1)*dt,to?to.d:1e9),S_=Math.sin(me.yaw),C=Math.cos(me.yaw),dx=(S_*f+C*s)/l*v,dz=(-C*f+S_*s)/l*v,n=Math.ceil(v/.1),r=.24;
  const nearby=segs.filter(q=>Math.min(q[0],q[2])-v-1<me.x&&Math.max(q[0],q[2])+v+1>me.x&&Math.min(q[1],q[3])-v-1<me.z&&Math.max(q[1],q[3])+v+1>me.z);
  for(let i=0;i<n;i++){me.x+=dx/n;me.z+=dz/n;for(let k=0;k<2;k++)for(const[a,b,c,d]of nearby){const L=(c-a)**2+(d-b)**2||1,u=clamp(((me.x-a)*(c-a)+(me.z-b)*(d-b))/L,0,1),x=me.x-a-u*(c-a),z=me.z-b-u*(d-b),q=Math.hypot(x,z);if(q<r&&q>1e-6){me.x+=x/q*(r-q);me.z+=z/q*(r-q)}}}
+ if(to&&dest)dest.stuck=Math.hypot(me.x-to.x,me.z-to.z)<v*.3?dest.stuck+dt:0;
  draw()}
 let t0=0,wh='',tp=null;
 function loop(t){

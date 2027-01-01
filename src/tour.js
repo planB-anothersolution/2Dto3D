@@ -83,14 +83,15 @@ const Tour=(()=>{
  ];
  const pc=()=>!matchMedia('(pointer:coarse)').matches,padB=k=>$('pad').querySelector(`[data-k=${k}]`);
  /* 操作ボタン（スマホでは左下の丸）を押している様子を見せながら動く */
- async function press(k,f){if(pc()){await go(...mid(padB(k)));cur.classList.add('dn');show=k;await f();show=null}else{const q=mid(st),d={w:[0,-36],s:[0,36],a:[-36,0],d:[36,0]}[k]||[0,0];await go(...q);cur.classList.add('dn');kn.style.transform=`translate(${d[0]}px,${d[1]}px)`;pos={x:q[0]+d[0],y:q[1]+d[1]};put();await f();kn.style.transform=''}cur.classList.remove('dn');await wait(250)}
+ async function press(k,f){if(pc()){await go(...mid(padB(k)));cur.classList.add('dn');show=k;await f();show=null}else{const q=mid(st),d={arrowup:[0,-36],arrowdown:[0,36]}[k]||[0,0];await go(...q);cur.classList.add('dn');kn.style.transform=`translate(${d[0]}px,${d[1]}px)`;pos={x:q[0]+d[0],y:q[1]+d[1]};put();await f();kn.style.transform=''}cur.classList.remove('dn');await wait(250)}
  async function swipe(deg,ms){const r=c3.getBoundingClientRect(),x=r.left+r.width*(deg>0?.72:.3),y=r.top+r.height*.45,w=r.width*.42*(deg>0?-1:1),a=me.yaw;await go(x,y);cur.classList.add('dn');await wait(200);await anim(ms,k=>{k=k*k*(3-2*k);pos={x:x+w*k,y};put();me.yaw=a+rad(deg)*k;draw()});cur.classList.remove('dn');await wait(300)}
  const WALK=[
   ['「ここに立つ」を選んで、図面の立ちたい場所をタップします。',async()=>{await frames(2);fit();await frames(2);await tool('stand');await tap(4095,6500);await wait(900)}],
-  [()=>pc()?'歩くのは、左下のボタンか、キーボードのW・A・S・D。押している間だけ進みます。':'歩くのは、左下の丸。進みたい方へ倒している間だけ進みます。',async()=>{await stand(4095,6500,0);await press('w',()=>walk([[4095,3450]],1400));await press('s',()=>anim(900,k=>{me.z=3.45+.7*k;draw()}))},()=>stand(4095,6500,0)],
+  [()=>pc()?'歩くのは、キーボードの上下の矢印キーか、左下のボタン。押している間だけ進みます。':'歩くのは、左下の丸。進みたい方へ倒している間だけ進みます。',async()=>{await stand(4095,6500,0);await press('arrowup',()=>walk([[4095,3450]],1400));await press('arrowdown',()=>anim(900,k=>{me.z=3.45+.7*k;draw()}))},()=>stand(4095,6500,0)],
   [()=>(pc()?'向きを変えるには、立体の画面を':'向きを変えるには、画面を')+'横にドラッグします。上下に動かすと、見上げたり見下ろしたりできます。',async()=>{await stand(4095,3450,0);await swipe(-80,1700);await swipe(80,1500);const r=c3.getBoundingClientRect(),x=r.left+r.width*.5,y=r.top+r.height*.4;await go(x,y);cur.classList.add('dn');await anim(1500,k=>{const q=Math.sin(k*Math.PI);pos={x,y:y+r.height*.2*q};put();me.pit=.45*q});cur.classList.remove('dn')},()=>stand(4095,3450,0)],
-  [()=>pc()?'左右の矢印キーや、「左を向く」「右を向く」のボタンでも回れます。':'曲がりたい方を向いてから、また丸で進みます。',async()=>{await stand(4095,3450,0);if(pc()){await press('arrowleft',()=>turn(-90,1400))}else await swipe(-90,1500);await press('w',()=>walk([[2900,3450]],1400))},()=>stand(4095,3450,0)],
-  ['タップしたままドラッグすると、立つ場所と向く方向を一度に決められます。',async()=>{await frames(2);fit();await frames(2);await tool('stand');await pull(6300,3050,7900,1500,1100);await wait(1500)}],
+  [()=>pc()?'左右の矢印キーでも回れます。矢印キーだけで、どこへでも行けます。':'曲がりたい方を向いてから、また丸で進みます。',async()=>{await stand(4095,3450,0);if(pc()){await press('arrowleft',()=>turn(-90,1400))}else await swipe(-90,1500);await press('arrowup',()=>walk([[2900,3450]],1400))},()=>stand(4095,3450,0)],
+  ['行きたい所の床をタップしても、そこまで歩きます。',async()=>{const r=c3.getBoundingClientRect(),q=new THREE.Vector3(2.95,0,3.75);await frames(2);q.project(cam);await go(r.left+(q.x+1)/2*r.width,r.top+(1-q.y)/2*r.height);cur.classList.add('dn');await wait(200);cur.classList.remove('dn');const a={...me};await anim(1100,k=>{me.x=a.x+(2.95-a.x)*k;me.z=a.z+(3.75-a.z)*k;draw()});await wait(500)},()=>stand(4095,3450,-75,-.35)],
+  ['図面をタップしたままドラッグすると、立つ場所と向く方向を一度に決められます。',async()=>{await frames(2);fit();await frames(2);await tool('stand');await pull(6300,3050,7900,1500,1100);await wait(1500)}],
   ['速さは、走る、車も選べます。目線の高さは、子どもにも変えられます。',async()=>{await stand(6300,3050,45);const e=$('eye');await set(e,'1');await wait(1300);await set(e,'1.55');await go(...mid($('spd')));await wait(900)},()=>stand(6300,3050,45)],
   ['戻るときは「歩くのをやめる」。'+'部屋の外から見る画面に戻ります。',async()=>{await stand(6300,3050,45);await wait(300);await click($('bWalk'));await wait(1200)},()=>stand(6300,3050,45)]
  ];
@@ -104,7 +105,7 @@ const Tour=(()=>{
   ['「置く」を押して好きな家具を選び、部屋の中をタップしてください。',()=>S.items.length>0,()=>$('dPal').open||tool_()==='item'?null:T$('item')()],
   ['できました。「中を歩く」を押してください。',()=>walking,()=>document.querySelector('main').dataset.tab==='plan'&&$('tabs').offsetParent?$('tabs').children[1]:$('bWalk')],
   [matchMedia('(pointer:coarse)').matches?'画面を横になぞって、向きを変えてみてください。':'立体の画面を横にドラッグして、向きを変えてみてください。←→キーでも変わります。',()=>{if(!walking)return false;home??=[me.x,me.z,me.yaw];return Math.abs(me.yaw-home[2])>.6},()=>null],
-  [matchMedia('(pointer:coarse)').matches?'左下の丸を上に倒して、少し歩いてみてください。':'左下のボタンか、W・A・S・Dキーで少し歩いてみてください。',()=>{if(!walking)return false;home??=[me.x,me.z];return Math.hypot(me.x-home[0],me.z-home[1])>1.2},()=>null]
+  [matchMedia('(pointer:coarse)').matches?'左下の丸を上に倒して、少し歩いてみてください。':'矢印キーの上か、左下の「前へ」で少し歩いてみてください。床をクリックしても進みます。',()=>{if(!walking)return false;home??=[me.x,me.z];return Math.hypot(me.x-home[0],me.z-home[1])>1.2},()=>null]
  ];
  let home=null;const tool_=()=>$('tools').querySelector('[aria-pressed=true]')?.dataset.k;
 
