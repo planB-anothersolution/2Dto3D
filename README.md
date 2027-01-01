@@ -37,4 +37,18 @@ npm install
 npm run build
 ```
 
-3D表示に [Three.js](https://threejs.org/)（MIT License）を使っています。
+## ライセンス
+
+[Sustainable Use License 1.0](LICENSE) です。販売などに制限があるので、いわゆる「オープンソース」ではありません。
+
+| 自由にできること | 相談してほしいこと |
+|---|---|
+| 個人で使う、会社の自分たちの業務で使う | 2Dto3Dの全部や一部を売る |
+| 中身を変える、社内のアプリに機能として組み込む | 有償のアプリやサブスクに取り入れる |
+| 無料・非営利で人に配る（変えたものも） | 営利目的で配る、他社へのサービスとして提供する |
+
+- 配るときは、`LICENSE` と著作権表示を残し、変えた場合は「変更した」と書いてください
+- 権利は作者に残ります。無保証で、使って生じた損害の責任は負えません
+- 相談は [Issue](https://github.com/planB-anothersolution/2Dto3D/issues) へどうぞ
+
+この表は目安で、正式な条件は [`LICENSE`](LICENSE)（英語）です。3D表示に使っている [Three.js](https://threejs.org/) には、MIT Licenseが適用されます（[全文](THIRD-PARTY-LICENSES.txt)）。
