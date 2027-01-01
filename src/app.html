@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>アルケル 間取りと空間づくり</title>
-<meta name="claude:search" content="間取りを描くと立体になり、中を一人称で歩けるツール。部屋、ドア、窓、家具、トンネルを平面図に置き、3Dで見回したり歩いたりする。青焼き図面の青と白い図面の見た目。間取りシミュレーター、3Dホームデザイン、空間再現ツール。">
+<title>2Dto3D アルケル</title>
+<meta name="claude:search" content="2Dto3D（アルケル）は、間取りを描くと立体になり、中を一人称で歩けるツール。作り方を見せるデモと、自分で操作する練習つき。部屋、ドア、窓、家具、トンネルを平面図に置き、3Dで見回したり歩いたりする。青焼き図面の青と白い図面の見た目。間取りシミュレーター、3Dホームデザイン、空間再現ツール。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--blue:#1d4fa3;--deep:#143a7b;--pale:#e6edf9;--ink:#15223b;--mute:#566481;--line:#c4d0e6;--red:#e2401f}
@@ -20,16 +20,16 @@ header{background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px
 header h1{font-size:21px;line-height:1;margin:0 8px 0 0;font-weight:800}
 header button{background:var(--deep);color:#fff}header button:hover{background:#0e2c60}
 header select{background:#fff;color:var(--ink);border:0;border-radius:6px;height:40px;padding:0 8px;max-width:230px;font-size:16px}
-header .sp{flex:1}
+header .sp{flex:1}header h1 small{font-size:13px;font-weight:600;margin-left:2px}
 #tabs{display:none}
 </style>
 <header>
- <h1>アルケル</h1>
+ <h1>2Dto3D <small>アルケル</small></h1>
  <select id="space" aria-label="空間を選ぶ"></select>
  <button id="bNew">新規</button>
  <button id="bUndo" aria-label="元に戻す">戻す</button><button id="bRedo" aria-label="やり直す">進む</button>
  <span class="sp"></span>
- <button id="bPhoto">写真から作る</button><button id="bData">保存・読み込み</button>
+ <button id="bDemo">デモ</button><button id="bPhoto">写真から作る</button><button id="bData">保存・読み込み</button>
 </header>
 <style>
 main{display:grid;grid-template:minmax(0,1fr)/76px minmax(0,1fr) minmax(0,1fr);height:100%}
@@ -56,14 +56,18 @@ main{display:grid;grid-template:minmax(0,1fr)/76px minmax(0,1fr) minmax(0,1fr);h
 #where{position:absolute;right:10px;bottom:10px;background:#15223bd9;color:#fff;border-radius:6px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
 #stick{position:absolute;left:22px;bottom:26px;width:116px;height:116px;border-radius:50%;background:#ffffff59;border:2px solid #fff;touch-action:none;display:none}
 #stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:#fff}
-@media(pointer:coarse){#stick.on{display:block}}
+#pad{position:absolute;left:14px;bottom:14px;display:none;grid-template-columns:repeat(3,64px);gap:5px;user-select:none}
+#pad button{height:56px;padding:0;background:#fffffff0;display:grid;align-content:center;justify-items:center;line-height:1.2;font-size:13px;touch-action:none}#pad button b{font-size:15px}#pad button.on{background:var(--red);color:#fff}
+#tip{position:absolute;left:14px;bottom:140px;background:#15223bd9;color:#fff;border-radius:6px;padding:5px 10px;font-size:14px;pointer-events:none;max-width:calc(100% - 28px)}
+#pad.on{display:grid}
+@media(pointer:coarse){#stick.on{display:block}#pad.on{display:none}#tip{bottom:156px}}
 @media(max-width:859px){
  main{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
  #plan,#view{grid-area:1/1;border:0}#tools{grid-area:2/1;flex-direction:row}#tools button{min-width:58px;min-height:52px}
  #tabs{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;background:var(--blue);gap:2px;padding:4px}
  #tabs button{background:none;color:#fff;min-height:44px}#tabs button[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700}
  main[data-tab=plan] #view,main[data-tab=view] #plan,main[data-tab=view] #tools{display:none}
- header h1{font-size:18px}header .sp{display:none}header{gap:6px}header select{flex:1 1 calc(100% - 120px);max-width:none}header button{padding:0 7px;font-size:13px;flex:auto}
+ header h1{font-size:18px}header .sp{display:none}header{gap:6px}header select{flex:1 1 calc(100% - 170px);max-width:none}header button{padding:0 7px;font-size:13px;flex:auto}
 }
 </style>
 <main data-tab="plan">
@@ -76,7 +80,7 @@ main{display:grid;grid-template:minmax(0,1fr)/76px minmax(0,1fr) minmax(0,1fr);h
    <label id="lSun">日差し<input id="sun" type="range" min="5" max="19" step="0.5" value="13"><span id="sunT">13:00</span></label>
    <label id="lSpd" hidden>速さ<select id="spd"><option value="1.4">歩く</option><option value="4">走る</option><option value="22.2">車 80km/h</option></select></label>
    <label id="lEye" hidden>目線<select id="eye"><option value="1.55">大人</option><option value="1">子ども</option><option value="2.6">高め</option></select></label></div>
-  <div id="stick"><i></i></div><div id="where"></div></section>
+  <div id="tip" hidden></div><div id="pad" role="group" aria-label="歩く操作"><button data-k="arrowleft"><b>←</b>左を向く</button><button data-k="w"><b>W</b>前へ</button><button data-k="arrowright"><b>→</b>右を向く</button><button data-k="a"><b>A</b>左へ</button><button data-k="s"><b>S</b>後ろへ</button><button data-k="d"><b>D</b>右へ</button></div><div id="stick"><i></i></div><div id="where"></div></section>
  <div id="tabs"><button data-t="plan" aria-pressed="true">図面</button><button data-t="view" aria-pressed="false">立体・歩く</button></div>
 </main>
 <style>
@@ -110,6 +114,39 @@ dialog input[type=number]{height:42px;width:130px;font-size:16px;border:1px soli
  <div class="row"><button id="bDel" style="background:#fbe3dd;color:#a32409">この空間を削除</button><button data-x>閉じる</button></div></dialog>
 <dialog id="dPal"><h2>置くものを選ぶ</h2><div id="pal"></div><div class="row"><button data-x>閉じる</button></div></dialog>
 <dialog id="dLen"><h2>この2点の実際の長さ</h2><p>ミリメートルで入れてください。</p><div class="row"><input id="lenV" type="number" value="1000" min="1" aria-label="長さ mm"><button class="go" id="bLen">縮尺を合わせる</button><button data-x>やめる</button></div></dialog>
+<style>
+dialog[open]:not(:modal){position:fixed;inset:0 0 var(--tour,0px) 0;margin:auto;height:fit-content;max-height:calc(100% - var(--tour,0px) - 16px);z-index:20;box-shadow:0 0 0 200vmax #0e2c60a6}
+#shield{position:fixed;inset:0;z-index:30}
+#tour{position:relative;z-index:40;background:var(--deep);color:#fff;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+#tour p{margin:0;font-size:17px;line-height:1.5;min-height:3em;display:flex;align-items:center}
+#tour .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+#tour button,#tour select{min-height:44px;background:#fff;color:var(--deep);border:0;border-radius:6px;padding:0 12px}
+#tour button.main{background:var(--red);color:#fff;font-weight:700}#tour button[aria-pressed=false]{background:#4467a3;color:#fff}
+#tour .bar{grid-column:1/-1;display:flex;gap:4px}#tour .bar i{flex:1;height:4px;border-radius:2px;background:#ffffff45}#tour .bar i.on{background:#fff}
+#cur{position:fixed;left:0;top:0;width:30px;height:30px;z-index:50;pointer-events:none}
+#cur svg{width:30px;height:30px;display:block;filter:drop-shadow(0 2px 2px #0006)}
+#cur.dn::before{content:"";position:absolute;left:-15px;top:-15px;width:34px;height:34px;border-radius:50%;background:#e2401f55;border:2px solid var(--red)}
+#ring{position:fixed;z-index:35;pointer-events:none;border:4px solid var(--red);border-radius:10px;animation:pu 1s infinite alternate}@keyframes pu{to{box-shadow:0 0 0 7px #e2401f4d}}
+#stage{position:fixed;inset:0 0 var(--tour,0px) 0;z-index:25;background:#e6edf9;overflow:auto;padding:18px;display:grid;align-content:center;justify-items:center;gap:12px}
+#stage .ph{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#stage figure{margin:0;background:#fff;padding:8px 8px 4px;border-radius:4px;box-shadow:0 2px 8px #143a7b40;width:min(300px,42vw)}#stage img{width:100%;display:block}#stage figcaption{font-size:13px;padding:4px 2px}
+#stage .chat{width:min(680px,100%);display:grid;gap:10px}#stage .me,#stage .ai{border-radius:14px;padding:12px 14px;max-width:88%}#stage .me{background:var(--blue);color:#fff;justify-self:end}#stage .ai{background:#fff;width:88%}
+#stage .me .ph{gap:6px;flex-wrap:nowrap;margin-bottom:8px}#stage .me img{width:30%;border-radius:6px}
+#stage pre{margin:6px 0 0;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;height:min(230px,30vh);overflow:hidden;background:#f2f5fb;border-radius:6px;padding:8px}
+#pin{position:absolute;right:10px;top:104px;width:min(210px,42%);background:#fff;padding:6px 6px 2px;border-radius:4px;box-shadow:0 2px 10px #0006;font-size:13px}#pin img{width:100%;display:block}
+#dDemo .pick{display:grid;gap:8px}#dDemo .pick button{display:grid;text-align:left;white-space:normal;padding:12px 14px;line-height:1.4}#dDemo .pick b{font-size:16px}#dDemo .pick span{font-size:14px;color:var(--mute)}#dDemo .pick .go span{color:#dbe6fb}
+@media(max-width:859px){#tour{grid-template-columns:minmax(0,1fr);padding:8px 10px}#tour p{font-size:16px;min-height:4.5em}#tour .ctl{justify-content:space-between;gap:4px}#tour button,#tour select{padding:0 9px;font-size:14px}body.touring header button{display:none}}
+body.touring .hint,body.touring .zoom{display:none}
+</style>
+<dialog id="dDemo"><h2>デモと練習</h2><p>デモは自動で進みます。一時停止や1つ戻るもできます。</p><div class="pick">
+ <button class="go" data-d="house"><b>ゼロから小さな家を作る</b><span>部屋を描き、ドアと窓と家具を置いて、中を歩くまで。約1分半</span></button>
+ <button data-d="walk"><b>歩き方と向きの変え方</b><span>好きな場所に立って、歩く、向きを変える、速さを変える。約40秒</span></button>
+ <button data-d="photo"><b>写真から部屋を作る</b><span>写真をAIに渡し、返ってきたデータを立体にして、寸法を直すまで。約1分</span></button>
+ <button data-d="trace"><b>図面の画像をなぞって作る</b><span>縮尺を合わせて、下絵の上に部屋を描く。約40秒</span></button>
+ <button data-d="try"><b>自分でやってみる</b><span>案内に沿って、1部屋つくって歩く練習</span></button></div>
+ <div class="row"><button data-x>閉じる</button></div></dialog>
+<div id="stage" hidden></div><div id="shield" hidden></div><div id="ring" hidden></div>
+<div id="cur" hidden><svg viewBox="0 0 24 24"><path d="M3 2l17 9-7.5 2.2L9 21z" fill="#e2401f" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+<section id="tour" aria-label="デモの案内" hidden></section>
 <script>/*THREE*/</script>
 <script>
 {
@@ -204,7 +241,8 @@ const KEY='arukeru.v1', KI='arukeru.img.';
 let DB,S,sel=null,undo=[],redo=[],imgs={};
 try{const d=JSON.parse(localStorage.getItem(KEY));DB={cur:0,list:d.list.map(x=>norm({...x,blank:1}))};DB.cur=clamp(d.cur|0,0,DB.list.length-1);if(!DB.list.length)throw 0}catch(e){DB={cur:0,list:samples()}}
 S=DB.list[DB.cur];
-function save(){DB.list[DB.cur]=S;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+let demo=false,guide=null;const dlg=d=>{if(!d.open)demo?d.show():d.showModal()};
+function save(){DB.list[DB.cur]=S;if(demo)return;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 let last=JSON.stringify(S);
 function commit(){const n=JSON.stringify(S);if(n!==last){undo.push(last);if(undo.length>100)undo.shift();redo=[];last=n;save()}refresh()}
 function step(a,b){if(!a.length)return;b.push(last);last=a.pop();S=JSON.parse(last);sel=find(sel?.id);save();refresh();inspect();listSpaces()}
@@ -266,7 +304,8 @@ function draw2(){
  for(const r of S.rooms){if(r.w*V.s<46||r.d*V.s<34)continue;const m2=r.w*r.d/1e6,cx=sx(r.x+r.w/2),cy=sy(r.y+r.d/2);tag(r.name,cx,cy-8,'700 14px sans-serif');if(r.w*V.s>96)tag(m2.toFixed(1)+'㎡ / '+(m2/1.62).toFixed(1)+'畳',cx,cy+10,'12px sans-serif')}
  if(sel){if(sel.k==='rooms'||sel.k==='under'){const r=sel.o;g.strokeStyle='#e2401f';g.lineWidth=2.5;g.strokeRect(sx(r.x),sy(r.y),r.w*V.s,r.d*V.s);tag(fmt(r.w),sx(r.x+r.w/2),sy(r.y)-14,'700 13px sans-serif','#e2401f');tag(fmt(r.d),sx(r.x)-28,sy(r.y+r.d/2),'700 13px sans-serif','#e2401f')}
   for(const h of handles()){g.fillStyle='#fff';g.strokeStyle='#e2401f';g.lineWidth=2.5;g.beginPath();g.arc(sx(h.x),sy(h.y),6,0,7);g.fill();g.stroke()}}
- if(ghost){g.strokeStyle='#e2401f';g.lineWidth=2.5;g.setLineDash([7,5]);g.beginPath();const{a,b}=ghost,L=Math.hypot(b.x-a.x,b.y-a.y);if(ghost.box)g.rect(sx(Math.min(a.x,b.x)),sy(Math.min(a.y,b.y)),Math.abs(a.x-b.x)*V.s,Math.abs(a.y-b.y)*V.s);else{g.moveTo(sx(a.x),sy(a.y));g.lineTo(sx(b.x),sy(b.y))}g.stroke();g.setLineDash([]);tag(ghost.box?fmt(Math.abs(a.x-b.x))+' × '+fmt(Math.abs(a.y-b.y)):ghost.scale?'ここからここまで':fmt(L)+' mm',sx((a.x+b.x)/2),sy((a.y+b.y)/2)-16,'700 13px sans-serif','#e2401f')}
+ if(ghost){g.strokeStyle='#e2401f';g.lineWidth=2.5;g.setLineDash([7,5]);g.beginPath();const{a,b}=ghost,L=Math.hypot(b.x-a.x,b.y-a.y);if(ghost.box)g.rect(sx(Math.min(a.x,b.x)),sy(Math.min(a.y,b.y)),Math.abs(a.x-b.x)*V.s,Math.abs(a.y-b.y)*V.s);else{g.moveTo(sx(a.x),sy(a.y));g.lineTo(sx(b.x),sy(b.y))}g.stroke();g.setLineDash([]);tag(ghost.t?ghost.t:ghost.box?fmt(Math.abs(a.x-b.x))+' × '+fmt(Math.abs(a.y-b.y)):ghost.scale?'ここからここまで':fmt(L)+' mm',sx((a.x+b.x)/2),sy((a.y+b.y)/2)-16,'700 13px sans-serif','#e2401f')}
+ if(guide){g.fillStyle='#e2401f1f';g.strokeStyle='#e2401f';g.lineWidth=3;g.setLineDash([9,6]);g.beginPath();g.rect(sx(guide.x),sy(guide.y),guide.w*V.s,guide.d*V.s);g.fill();g.stroke();g.setLineDash([]);tag(guide.t,sx(guide.x+guide.w/2),sy(guide.y+guide.d/2),'700 14px sans-serif','#a32409')}
  if(walking){const x=sx(me.x*1000),y=sy(me.z*1000);g.save();g.translate(x,y);g.rotate(me.yaw);g.fillStyle='#e2401f44';g.beginPath();g.moveTo(0,0);g.arc(0,0,46,-Math.PI/2-.6,-Math.PI/2+.6);g.fill();g.fillStyle='#e2401f';g.beginPath();g.arc(0,0,7,0,7);g.fill();g.restore()}
 }
 function tag(t,x,y,f='700 13px sans-serif',c='#15223b'){g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.strokeStyle='#ffffffd9';g.lineJoin='round';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
@@ -274,10 +313,10 @@ function handles(){const o=sel.o;if(sel.k==='rooms'){const{x,y,w,d}=o;return[{x,
  if(sel.k==='walls')return[{x:o.x1,y:o.y1,e:1},{x:o.x2,y:o.y2,e:2}];if(sel.k==='tunnels')return o.pts.map((p,i)=>({x:p[0],y:p[1],e:i}));if(sel.k==='items'){const r=rad(o.r),q=o.d/2+22/V.s;return[{x:o.x-Math.sin(r)*q,y:o.y+Math.cos(r)*q,e:'rot'}]}return[]}
 
 const ic={select:'M5 3l14 8-6 2-3 6z',room:'M4 5h16v14H4z',wall:'M4 19L20 5',door:'M5 20V5h3M5 5a15 15 0 0 1 15 15H5',slide:'M3 9h11v6H3M10 9h11v6H10',window:'M4 5h16v14H4zM12 5v14M4 12h16',full:'M5 3h14v18H5zM12 3v18',open:'M3 12h5M16 12h5M8 8v8M16 8v8',item:'M4 12V7h16v5M3 12h18v5H3zM5 17v3M19 17v3',tunnel:'M3 20v-7a9 9 0 0 1 18 0v7M12 20v-3M12 14v-2',stand:'M12 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M12 9v7M8 12h8M9 21l3-5 3 5'};
-const TL={select:['選ぶ','ものをタップして選ぶ。空いた所のドラッグで図面を移動'],room:['部屋','ドラッグで部屋を描く。隣とくっつけると壁は1枚になる'],wall:['壁','ドラッグで仕切り壁を足す'],door:['ドア','壁をタップするとドアが付く'],slide:['引き戸','壁をタップ'],window:['窓','壁をタップすると窓が付く'],full:['掃出し窓','壁をタップ'],open:['開口','壁をタップすると壁に通り道が開く'],item:['置く','図面をタップして置く'],tunnel:['トンネル','ドラッグで掘る。あとから中継点を足して曲げられる'],stand:['ここに立つ','図面をタップすると、その場所から歩き始める']};
+const TL={select:['選ぶ','ものをタップして選ぶ。空いた所のドラッグで図面を移動'],room:['部屋','ドラッグで部屋を描く。隣とくっつけると壁は1枚になる'],wall:['壁','ドラッグで仕切り壁を足す'],door:['ドア','壁をタップするとドアが付く'],slide:['引き戸','壁をタップ'],window:['窓','壁をタップすると窓が付く'],full:['掃出し窓','壁をタップ'],open:['開口','壁をタップすると壁に通り道が開く'],item:['置く','図面をタップして置く'],tunnel:['トンネル','ドラッグで掘る。あとから中継点を足して曲げられる'],stand:['ここに立つ','立ちたい場所をタップ。そのままドラッグすると、向く方向も決められる']};
 $('tools').innerHTML=Object.entries(TL).map(([k,v])=>`<button data-k="${k}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[k]}"/></svg>${v[0]}</button>`).join('');
 function setTool(k){tool=k;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('hint').textContent=k==='scale'?'長さが分かる2点の間をドラッグする':k==='item'?IT[palType][0]+'：'+TL.item[1]:TL[k][1];c2.style.cursor=k==='select'?'default':'crosshair';if(k!=='select'&&k!=='scale'){sel=null;inspect();draw()}}
-$('tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTool(b.dataset.k);if(b.dataset.k==='item')$('dPal').showModal()};
+$('tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTool(b.dataset.k);if(b.dataset.k==='item')dlg($('dPal'))};
 $('pal').innerHTML=Object.entries(IT).map(([k,v])=>`<button data-k="${k}">${v[0]}<small>${v[1]}×${v[2]}</small></button>`).join('');
 $('pal').onclick=e=>{const b=e.target.closest('button');if(b){palType=b.dataset.k;$('dPal').close();setTool('item')}};
 
@@ -306,14 +345,14 @@ c2.addEventListener('pointerdown',e=>{
   if(h){const was=sel?.id===h.id;sel=h;inspect();draw();if(h.k==='rooms'&&!was||h.k==='under'&&!was||h.k==='tunnels'){drag=pan;return}
    const o=h.o;drag={k:'move',undo:1,o,p,s:JSON.parse(JSON.stringify(o)),with:h.k==='rooms'?[...S.openings.filter(q=>q.x>o.x-90&&q.x<o.x+o.w+90&&q.y>o.y-90&&q.y<o.y+o.d+90),...S.items.filter(q=>q.x>o.x&&q.x<o.x+o.w&&q.y>o.y&&q.y<o.y+o.d)].map(q=>[q,q.x,q.y]):[]}}
   else{drag={...pan,clear:1}}return}
- drag={k:'new',a:tool==='scale'?p:snap(p),p};
+ drag={k:'new',a:tool==='scale'||tool==='stand'?p:snap(p),p};
 });
 c2.addEventListener('pointermove',e=>{
  if(!P.has(e.pointerId))return;const p=at(e);P.set(e.pointerId,p);if(!drag)return;
  if(drag.k==='pinch'){const[a,b]=[...P.values()];if(!b)return;const d=Math.hypot(a.px-b.px,a.py-b.py),mx=(a.px+b.px)/2,my=(a.py+b.py)/2;V.x-=(mx-drag.mx)/V.s;V.y-=(my-drag.my)/V.s;zoom(d/drag.d,mx,my);Object.assign(drag,{d,mx,my});return}
  if(!drag.moved){const q=drag.p||drag;if(drag.k!=='handle'&&Math.hypot(p.px-q.px,p.py-q.py)<4)return;drag.moved=1}
  if(drag.k==='pan'){V.x=drag.vx-(p.px-drag.px)/V.s;V.y=drag.vy-(p.py-drag.py)/V.s;draw();return}
- if(drag.k==='new'){if(['room','wall','tunnel','scale'].includes(tool)){let b=tool==='scale'?p:snap(p);if(tool==='wall'){if(Math.abs(b.x-drag.a.x)*V.s<8)b.x=drag.a.x;if(Math.abs(b.y-drag.a.y)*V.s<8)b.y=drag.a.y}ghost={a:drag.a,b,box:tool==='room',scale:tool==='scale'};draw()}return}
+ if(drag.k==='new'){if(['room','wall','tunnel','scale','stand'].includes(tool)){let b=tool==='scale'||tool==='stand'?p:snap(p);if(tool==='wall'){if(Math.abs(b.x-drag.a.x)*V.s<8)b.x=drag.a.x;if(Math.abs(b.y-drag.a.y)*V.s<8)b.y=drag.a.y}ghost={a:drag.a,b,box:tool==='room',scale:tool==='scale',t:tool==='stand'?'こちらを向く':''};draw()}return}
  const o=drag.o;
  if(drag.k==='move'){const dx=p.x-drag.p.x,dy=p.y-drag.p.y,G=grid();
   if(sel.k==='rooms'){const a=snap({x:drag.s.x+dx,y:drag.s.y+dy},o),b=snap({x:drag.s.x+dx+o.w,y:drag.s.y+dy+o.d},o),t={x:drag.s.x+dx,y:drag.s.y+dy};o.x=Math.abs(a.x-t.x)<=Math.abs(b.x-o.w-t.x)?a.x:b.x-o.w;o.y=Math.abs(a.y-t.y)<=Math.abs(b.y-o.d-t.y)?a.y:b.y-o.d;for(const[q,x,y]of drag.with){q.x=x+o.x-drag.s.x;q.y=y+o.y-drag.s.y}}
@@ -337,9 +376,9 @@ function up(e){
  if(tool==='room'){let{x,y}=d.a,w=3640,h=2730;if(G){w=Math.abs(G.b.x-x);h=Math.abs(G.b.y-y);x=Math.min(x,G.b.x);y=Math.min(y,G.b.y)}if(w<300||h<300){draw();return}pick('rooms',room('部屋'+(S.rooms.length+1),x,y,w,h))}
  else if(tool==='wall'){if(G)pick('walls',{id:uid(),x1:G.a.x,y1:G.a.y,x2:G.b.x,y2:G.b.y,h:2400})}
  else if(tool==='tunnel'){if(G){const L=Math.hypot(G.b.x-G.a.x,G.b.y-G.a.y);if(L<5000){$('hint').textContent='トンネルは5m以上にしてください。図面を縮小すると長く引けます';draw();return}pick('tunnels',{id:uid(),name:'トンネル',style:'road',pts:[[G.a.x,G.a.y],[G.b.x,G.b.y]],w:9000,h:6500,lamp:'#ffd9a0',exits:200,side:L>150000})}}
- else if(tool==='scale'){if(G){$('dLen').G=G;$('dLen').showModal()}draw()}
+ else if(tool==='scale'){if(G){$('dLen').G=G;dlg($('dLen'))}draw()}
  else if(tool==='item')pick('items',it(palType,R(p.x/10)*10,R(p.y/10)*10));
- else if(tool==='stand'){S.start={x:R(p.x),y:R(p.y),r:0};commit();setTool('select');startWalk()}
+ else if(tool==='stand'){const a=d.a;S.start={x:R(a.x),y:R(a.y),r:G?R(Math.atan2(G.b.x-a.x,a.y-G.b.y)*180/Math.PI):0};commit();setTool('select');startWalk()}
  else if(OP[tool]){let b=Math.max(500,26/V.s),m=null;for(const w of wallsOf()){const q=clamp((p.x-w.x1)*w.ux+(p.y-w.y1)*w.uy,0,w.len),x=w.x1+w.ux*q,y=w.y1+w.uy*q,r=Math.hypot(p.x-x,p.y-y);if(r<b){b=r;m=[R(x),R(y)]}}if(m)pick('openings',op(tool,...m));else $('hint').textContent='壁の近くをタップしてください'}
 }
 c2.addEventListener('pointerup',up);c2.addEventListener('pointercancel',up);c2.addEventListener('contextmenu',e=>e.preventDefault());
@@ -455,14 +494,23 @@ function fit3(){const b=bounds(),r=Math.max(b.w,b.d)/1000,x=(b.x+b.w/2)/1000,z=(
  else{orb.target.set(x,0,z);cam.position.set(x-far*.28,far*.82,z+far*.62)}orb.update();dirty=true}
 /* ---------- 歩く ---------- */
 const keys=new Set();let joy=[0,0],look=null;
+/* 家具の中や壁ぎわで動けなくならないよう、近くの空いた場所を探す */
+function free(x,y){
+ const R0=roomAt(x,y),ok=(x,y)=>roomAt(x,y)===R0&&!S.items.some(i=>{if(i.h<=120||i.type==='court')return false;const r=rad(-i.r),a=x-i.x,b=y-i.y;return Math.abs(a*Math.cos(r)-b*Math.sin(r))<i.w/2+260&&Math.abs(a*Math.sin(r)+b*Math.cos(r))<i.d/2+260})&&!segs.some(([a,b,c,d])=>{const L=(c-a)**2+(d-b)**2||1,u=clamp(((x/1000-a)*(c-a)+(y/1000-b)*(d-b))/L,0,1);return Math.hypot(x/1000-a-u*(c-a),y/1000-b-u*(d-b))<.25});
+ if(ok(x,y))return[x,y];for(let q=150;q<8000;q+=150)for(let k=0;k<16;k++){const a=x+Math.cos(k*Math.PI/8)*q,b=y+Math.sin(k*Math.PI/8)*q;if(ok(a,b))return[a,b]}return[x,y]}
 function startWalk(){
  if(!gl)return;let s=S.start;if(!s){if(S.tunnels[0]){const q=pathOf(S.tunnels[0],2.5).p[3];s={x:(q.x-q.nx*1.5)*1000,y:(q.z-q.nz*1.5)*1000,r:Math.atan2(q.tx,-q.tz)*180/Math.PI}}else if(S.rooms[0]){const r=S.rooms[0];s={x:r.x+r.w/2,y:r.y+r.d/2,r:0}}else s={x:0,y:0,r:0}}
- me={x:s.x/1000,z:s.y/1000,yaw:rad(s.r),pit:0};walking=true;orb.enabled=false;$('bWalk').textContent='歩くのをやめる';$('lSpd').hidden=$('lEye').hidden=false;$('stick').classList.add('on');tab('view');light();draw()}
-function stopWalk(){if(!walking)return;walking=false;orb.enabled=true;$('bWalk').textContent='中を歩く';$('lSpd').hidden=$('lEye').hidden=true;$('stick').classList.remove('on');light();fit3();draw()}
+ const f=free(s.x,s.y);me={x:f[0]/1000,z:f[1]/1000,yaw:rad(s.r),pit:0};walking=true;orb.enabled=false;$('bWalk').textContent='歩くのをやめる';$('lSpd').hidden=$('lEye').hidden=false;$('stick').classList.add('on');$('pad').classList.add('on');$('tip').textContent=matchMedia('(pointer:coarse)').matches?'丸で歩く。画面をなぞると向きが変わる':'画面をドラッグしても向きが変わる';$('tip').hidden=false;tab('view');light();draw()}
+function stopWalk(){if(!walking)return;walking=false;orb.enabled=true;$('bWalk').textContent='中を歩く';$('lSpd').hidden=$('lEye').hidden=true;$('stick').classList.remove('on');$('pad').classList.remove('on');$('tip').hidden=true;keys.clear();light();fit3();draw()}
 $('bWalk').onclick=()=>walking?stopWalk():startWalk();
 c3.addEventListener('pointerdown',e=>{if(walking){look={id:e.pointerId,x:e.clientX,y:e.clientY};try{c3.setPointerCapture(e.pointerId)}catch(_){}}});
-c3.addEventListener('pointermove',e=>{if(walking&&look?.id===e.pointerId){me.yaw-=(e.clientX-look.x)*.0045;me.pit=clamp(me.pit+(e.clientY-look.y)*.0045,-1.4,1.4);look.x=e.clientX;look.y=e.clientY}});
+c3.addEventListener('pointermove',e=>{if(walking&&look?.id===e.pointerId){me.yaw-=(e.clientX-look.x)*.0045;if(Math.abs(e.clientX-look.x)>2)$('tip').hidden=true;me.pit=clamp(me.pit+(e.clientY-look.y)*.0045,-1.4,1.4);look.x=e.clientX;look.y=e.clientY}});
 for(const k of['pointerup','pointercancel'])c3.addEventListener(k,()=>look=null);
+/* 歩く操作のボタン。押している間だけ動く。キー入力でも光る */
+let show=null;const alt={w:'arrowup',s:'arrowdown'},held=new Map();
+$('pad').onpointerdown=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();held.set(e.pointerId,b.dataset.k);keys.add(b.dataset.k)};
+for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(held.has(e.pointerId)){keys.delete(held.get(e.pointerId));held.delete(e.pointerId)}});
+const glow=()=>{for(const b of $('pad').children){const k=b.dataset.k;b.classList.toggle('on',show===k||keys.has(k)||keys.has(alt[k]))}};
 const st=$('stick'),kn=st.firstElementChild,jm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-58)/42,y=(e.clientY-r.top-58)/42;const l=Math.max(1,Math.hypot(x,y));joy=[x/l,y/l];kn.style.transform=`translate(${joy[0]*36}px,${joy[1]*36}px)`};
 st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);jm(e)};st.onpointermove=e=>{if(st.hasPointerCapture(e.pointerId))jm(e)};st.onpointerup=st.onpointercancel=()=>{joy=[0,0];kn.style.transform=''};
 function move(dt){
@@ -474,7 +522,7 @@ function move(dt){
 let t0=0,wh='',tp=null;
 function loop(t){
  requestAnimationFrame(loop);const dt=Math.min((t-t0)/1000,.05);t0=t;if(!gl||W3<2)return;
- if(walking){move(dt);cam.position.set(me.x,+$('eye').value,me.z);cam.rotation.set(me.pit,-me.yaw,0);lamp.position.copy(cam.position);if(cam.near!==.05||cam.fov!==70){cam.near=.05;cam.far=1500;cam.fov=70;cam.updateProjectionMatrix()}dirty=true}
+ if(walking){move(dt);glow();cam.position.set(me.x,+$('eye').value,me.z);cam.rotation.set(me.pit,-me.yaw,0);lamp.position.copy(cam.position);if(cam.near!==.05||cam.fov!==70){cam.near=.05;cam.far=1500;cam.fov=70;cam.updateProjectionMatrix()}dirty=true}
  else{const d=cam.position.distanceTo(orb.target),nr=Math.max(.1,d/200);if(Math.abs(cam.near-nr)>nr*.2||cam.fov!==50){cam.near=nr;cam.far=Math.max(3000,d*6);cam.fov=50;cam.updateProjectionMatrix()}}
  let w='';if(walking){w=roomAt(me.x*1000,me.z*1000)?.name||'';if(!w&&S.tunnels.length){for(const k of S.tunnels){if(tp?.k!==k)tp={k,q:pathOf(k,5)};let b=1e9,bi=0;tp.q.p.forEach((q,i)=>{const d=(q.x-me.x)**2+(q.z-me.z)**2;if(d<b){b=d;bi=i}});b=Math.sqrt(b);if(b<k.w/2000+7){const o=b>k.w/2000+2.4?'避難通路':b>k.w/2000?'非常口':k.name;w=o+'　入口から '+fmt(bi*tp.q.ds)+'m / 全長 '+fmt(tp.q.L)+'m';break}}}w=w||'外'}
  else w=matchMedia('(pointer:coarse)').matches?'指で回す・2本指で拡大':'ドラッグで回す・ホイールで拡大';
@@ -483,7 +531,7 @@ function loop(t){
 
 /* ---------- 画面まわり ---------- */
 const typing=e=>/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||document.querySelector('dialog[open]');
-addEventListener('keydown',e=>{if(typing(e))return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?step(redo,undo):step(undo,redo);return}if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();step(redo,undo);return}if(e.ctrlKey||e.metaKey)return;
+addEventListener('keydown',e=>{if(Tour.key(e))return;if(typing(e))return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?step(redo,undo):step(undo,redo);return}if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();step(redo,undo);return}if(e.ctrlKey||e.metaKey)return;
  if(k==='escape'){if(walking)stopWalk();else{sel=null;setTool('select');inspect();draw()}}if((k==='delete'||k==='backspace')&&!walking){e.preventDefault();del()}if(k==='r'&&sel?.k==='items'){sel.o.r=(sel.o.r+90)%360;commit();inspect()}
  if(walking){keys.add(k);if(k.startsWith('arrow'))e.preventDefault()}});
 addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase())});addEventListener('blur',()=>keys.clear());
@@ -493,7 +541,7 @@ $('bUndo').onclick=()=>step(undo,redo);$('bRedo').onclick=()=>step(redo,undo);
 $('space').onchange=e=>open(+e.target.value);
 $('bNew').onclick=()=>{const s=blank('新しい空間 '+(DB.list.length+1));add(s);tab('plan');setTool('room')};
 for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>b.closest('dialog').close();
-const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);m.textContent='コピーしました'}catch(e){m.textContent='コピーできませんでした。文字を選んでコピーしてください';return false}return true};
+const copy=async(t,m)=>{if(demo){m.textContent='コピーしました';return true}try{await navigator.clipboard.writeText(t);m.textContent='コピーしました'}catch(e){m.textContent='コピーできませんでした。文字を選んでコピーしてください';return false}return true};
 const clean=s=>{const c=JSON.parse(JSON.stringify(s,(k,v)=>k==='id'||k==='under'?undefined:v));return'{\n'+Object.entries(c).map(([k,v])=>` ${JSON.stringify(k)}: `+(Array.isArray(v)?v.length?'[\n'+v.map(o=>'  '+JSON.stringify(o)).join(',\n')+'\n ]':'[]':JSON.stringify(v))).join(',\n')+'\n}'};
 const parse=t=>{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Error('データ（{ で始まる部分）が見つかりません');let j;try{j=JSON.parse(t.slice(a,b+1))}catch(e){throw Error('データの書式が壊れています。途中で切れていないか確かめてください')}return norm(j)};
 const PROMPT=()=>`添付した写真や動画の場所を、歩ける3D空間にします。写っているものから間取りを推定し、次の形式のJSONだけをコードブロックで返してください。
@@ -520,10 +568,10 @@ openings の type: ${Object.entries(OP).map(([k,v])=>k+'='+v[0]).join(', ')}
 items の type: ${Object.entries(IT).map(([k,v])=>k+'='+v[0]).join(', ')}
 tunnels の style: road=道路, walk=歩行者。side は避難通路の有無、exits は非常口の間隔（m）。
 start は歩き始める位置。r は0で上、90で右を向く。使わない項目は空の配列にする。`;
-$('bPhoto').onclick=()=>{$('aiMsg').textContent='';$('dPhoto').showModal()};
+$('bPhoto').onclick=()=>{$('aiMsg').textContent='';dlg($('dPhoto'))};
 $('bPrompt').onclick=async()=>{if(!await copy(PROMPT(),$('aiMsg')))$('aiIn').value=PROMPT()};
-$('bAi').onclick=()=>{try{const s=parse($('aiIn').value);$('aiIn').value='';$('dPhoto').close();add(s);tab('view')}catch(e){$('aiMsg').textContent=e.message}};
-$('bData').onclick=()=>{$('dOut').value=clean(S);$('dMsg').textContent='';$('bDel').textContent='この空間を削除';$('dData').showModal()};
+$('bAi').onclick=()=>{try{const s=parse($('aiIn').value);$('aiIn').value='';$('dPhoto').close();if(demo){s.name=S.name;S=s;open(DB.cur)}else add(s);tab('view')}catch(e){$('aiMsg').textContent=e.message}};
+$('bData').onclick=()=>{$('dOut').value=clean(S);$('dMsg').textContent='';$('bDel').textContent='この空間を削除';dlg($('dData'))};
 $('bCopy').onclick=()=>copy($('dOut').value,$('dMsg'));
 if(self!==top)$('bDl').hidden=true;
 $('bDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('dOut').value],{type:'application/json'}));a.download=S.name.replace(/[^\p{L}\p{N} _-]/gu,'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)};
@@ -533,7 +581,7 @@ $('bDel').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.targe
 function loadPic(id,u){const m=new Image();m.onload=()=>{pic[id]=m;draw()};m.src=u}
 $('bImg').onclick=()=>$('fImg').click();
 async function useImg(f){const u=URL.createObjectURL(f),m=new Image();try{m.src=u;await m.decode()}catch(e){$('aiMsg').textContent='この画像は開けません。JPEGかPNGにしてください';return}finally{setTimeout(()=>URL.revokeObjectURL(u),1e3)}
- const k=Math.min(1,1600/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=R(m.naturalWidth*k);c.height=R(m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.8),id=uid();try{localStorage.setItem(KI+id,d)}catch(e){}loadPic(id,d);S.under={id,x:0,y:0,w:10000,d:10000*c.height/c.width,op:.6};$('dPhoto').close();tab('plan');commit();sel=find('under');inspect();fit();setTool('scale')}
+ const k=Math.min(1,1600/Math.max(m.naturalWidth,m.naturalHeight)),c=document.createElement('canvas');c.width=R(m.naturalWidth*k);c.height=R(m.naturalHeight*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.8),id=uid();if(!demo)try{localStorage.setItem(KI+id,d)}catch(e){}loadPic(id,d);S.under={id,x:0,y:0,w:10000,d:10000*c.height/c.width,op:.6};$('dPhoto').close();tab('plan');commit();sel=find('under');inspect();fit();setTool('scale')}
 $('fImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)useImg(f)};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f?.type.startsWith('image/'))useImg(f)});
 $('bLen').onclick=()=>{const G=$('dLen').G,u=S.under,v=+$('lenV').value;if(G&&u&&v>0){const k=v/(Math.hypot(G.a.x-G.b.x,G.a.y-G.b.y)||1);u.w*=k;u.d*=k;u.x=G.a.x-(G.a.x-u.x)*k;u.y=G.a.y-(G.a.y-u.y)*k;commit()}$('dLen').close();setTool('select');sel=null;inspect();fit()};
@@ -543,7 +591,8 @@ const ro=new ResizeObserver(()=>{const a=$('plan').getBoundingClientRect(),b=$('
  if(a.width>1){const n=W2<2;W2=a.width;H2=a.height;c2.width=W2*d;c2.height=H2*d;n?fit():draw2()}
  if(b.width>1){const n=W3<2;W3=b.width;H3=b.height;cam.aspect=W3/H3;cam.updateProjectionMatrix();gl?.setSize(W3,H3,false);if(n)fit3();dirty=true}});
 ro.observe($('plan'));ro.observe($('view'));
-listSpaces();setTool('select');refresh();requestAnimationFrame(loop);
-window.arukeru={get S(){return S},get me(){return me},open,segs:()=>segs};
+/*TOUR*/
+listSpaces();setTool('select');refresh();requestAnimationFrame(loop);Tour.boot();
+window.arukeru={Tour,get S(){return S},get me(){return me},open,segs:()=>segs};
 }
 </script></body></html>
