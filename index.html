@@ -5004,12 +5004,11 @@ function move(dt){
  const l=Math.hypot(f,s);if(l<.05)return;const v=Math.min(+$('spd').value*(keys.has('shift')?2:1)*Math.min(l,1)*dt,to?to.d:1e9),S_=Math.sin(me.yaw),C=Math.cos(me.yaw),dx=(S_*f+C*s)/l*v,dz=(-C*f+S_*s)/l*v,n=Math.ceil(v/.1),r=.24;
  const nearby=segs.filter(q=>Math.min(q[0],q[2])-v-1<me.x&&Math.max(q[0],q[2])+v+1>me.x&&Math.min(q[1],q[3])-v-1<me.z&&Math.max(q[1],q[3])+v+1>me.z);
  for(let i=0;i<n;i++){me.x+=dx/n;me.z+=dz/n;for(let k=0;k<2;k++)for(const[a,b,c,d]of nearby){const L=(c-a)**2+(d-b)**2||1,u=clamp(((me.x-a)*(c-a)+(me.z-b)*(d-b))/L,0,1),x=me.x-a-u*(c-a),z=me.z-b-u*(d-b),q=Math.hypot(x,z);if(q<r&&q>1e-6){me.x+=x/q*(r-q);me.z+=z/q*(r-q)}}}
- if(to&&dest)dest.stuck=Math.hypot(me.x-to.x,me.z-to.z)<v*.3?dest.stuck+dt:0;
- draw()}
-let t0=0,wh='',tp=null;
+ if(to&&dest)dest.stuck=Math.hypot(me.x-to.x,me.z-to.z)<v*.3?dest.stuck+dt:0}
+let t0=0,seen2='',wh='',tp=null;
 function loop(t){
  requestAnimationFrame(loop);const dt=Math.min((t-t0)/1000,.05);t0=t;if(!gl||W3<2)return;
- if(walking){move(dt);glow();cam.position.set(me.x,+$('eye').value,me.z);cam.rotation.set(me.pit,-me.yaw,0);lamp.position.copy(cam.position);if(cam.near!==.05||cam.fov!==70){cam.near=.05;cam.far=1500;cam.fov=70;cam.updateProjectionMatrix()}dirty=true}
+ if(walking){move(dt);glow();const ps=me.x+','+me.z+','+me.yaw;if(ps!==seen2){seen2=ps;draw()}cam.position.set(me.x,+$('eye').value,me.z);cam.rotation.set(me.pit,-me.yaw,0);lamp.position.copy(cam.position);if(cam.near!==.05||cam.fov!==70){cam.near=.05;cam.far=1500;cam.fov=70;cam.updateProjectionMatrix()}dirty=true}
  else{const d=cam.position.distanceTo(orb.target),nr=Math.max(.1,d/200);if(Math.abs(cam.near-nr)>nr*.2||cam.fov!==50){cam.near=nr;cam.far=Math.max(3000,d*6);cam.fov=50;cam.updateProjectionMatrix()}}
  let w='';if(walking){w=roomAt(me.x*1000,me.z*1000)?.name||'';if(!w&&S.tunnels.length){for(const k of S.tunnels){if(tp?.k!==k)tp={k,q:pathOf(k,5)};let b=1e9,bi=0;tp.q.p.forEach((q,i)=>{const d=(q.x-me.x)**2+(q.z-me.z)**2;if(d<b){b=d;bi=i}});b=Math.sqrt(b);if(b<k.w/2000+7){const o=b>k.w/2000+2.4?'避難通路':b>k.w/2000?'非常口':k.name;w=o+'　入口から '+fmt(bi*tp.q.ds)+'m / 全長 '+fmt(tp.q.L)+'m';break}}}w=w||'外'}
  else w=matchMedia('(pointer:coarse)').matches?'指で回す・2本指で拡大':'ドラッグで回す・ホイールで拡大';
